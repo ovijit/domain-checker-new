@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domain Extension Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .extensions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .extension-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .extension-card.loading {
+            opacity: 0.6;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 0.4; }
+        }
+
+        .extension-card.available {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .extension-card.taken {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .domain-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .status {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .status.available {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status.taken {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-top: 5px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #bee5eb;
+            text-align: center;
+        }
+
+        .popular-extensions {
+            margin-top: 30px;
+        }
+
+        .popular-extensions h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .extension-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .extension-tag {
+            padding: 8px 15px;
+            background: #e9ecef;
+            border-radius: 20px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .extension-tag:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .extension-tag.selected {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 Domain Checker</h1>
+        <p class="subtitle">Find the perfect domain name for your project</p>
+
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="domainInput" 
+                placeholder="Enter domain name (e.g., myawesomesite)"
+                autocomplete="off"
+            >
+            <button id="checkButton">Check Availability</button>
+        </div>
+
+        <div id="message"></div>
+
+        <div class="popular-extensions">
+            <h3>Select Extensions to Check:</h3>
+            <div class="extension-tags" id="extensionTags"></div>
+        </div>
+
+        <div class="extensions-grid" id="results"></div>
+    </div>
+
+    <script>
+        const popularExtensions = [
+            '.com', '.net', '.org', '.io', '.dev', '.app',
+            '.co', '.ai', '.tech', '.me', '.xyz', '.online',
+            '.site', '.store', '.blog', '.info', '.biz', '.cloud'
+        ];
+
+        let selectedExtensions = ['.com', '.net', '.org', '.io', '.dev', '.app'];
+
+        // Initialize extension tags
+        function initExtensionTags() {
+            const container = document.getElementById('extensionTags');
+            container.innerHTML = '';
+            
+            popularExtensions.forEach(ext => {
+                const tag = document.createElement('div');
+                tag.className = 'extension-tag';
+                if (selectedExtensions.includes(ext)) {
+                    tag.classList.add('selected');
+                }
+                tag.textContent = ext;
+                tag.onclick = () => toggleExtension(ext);
+                container.appendChild(tag);
+            });
+        }
+
+        function toggleExtension(ext) {
+            if (selectedExtensions.includes(ext)) {
+                selectedExtensions = selectedExtensions.filter(e => e !== ext);
+            } else {
+                selectedExtensions.push(ext);
+            }
+            initExtensionTags();
+        }
+
+        async function checkDomain(domain, extension) {
+            const fullDomain = domain + extension;
+            
+            // Simulate API call with random availability
+            // In a real application, you would call a domain availability API
+            await new Promise(resolve => setTimeout(resolve, Math.random() * 2000 + 500));
+            
+            // Simulate availability (random for demo purposes)
+            const isAvailable = Math.random() > 0.5;
+            
+            return {
+                domain: fullDomain,
+                available: isAvailable
+            };
+        }
+
+        function showMessage(message, type = 'info') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = type;
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            
+            if (type === 'info') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        function createExtensionCard(extension, status = 'loading') {
+            const card = document.createElement('div');
+            card.className = `extension-card ${status}`;
+            
+            const domainName = document.createElement('div');
+            domainName.className = 'domain-name';
+            domainName.textContent = extension;
+            card.appendChild(domainName);
+            
+            if (status === 'loading') {
+                const spinner = document.createElement('div');
+                spinner.className = 'spinner';
+                card.appendChild(spinner);
+            } else {
+                const statusDiv = document.createElement('div');
+                statusDiv.className = `status ${status}`;
+                statusDiv.textContent = status === 'available' ? '✓ Available' : '✗ Taken';
+                card.appendChild(statusDiv);
+            }
+            
+            return card;
+        }
+
+        async function checkDomains() {
+            const input = document.getElementById('domainInput');
+            const domain = input.value.trim().toLowerCase().replace(/\s/g, '');
+            const resultsDiv = document.getElementById('results');
+            const checkButton = document.getElementById('checkButton');
+            
+            if (!domain) {
+                showMessage('Please enter a domain name', 'error');
+                return;
+            }
+
+            if (selectedExtensions.length === 0) {
+                showMessage('Please select at least one extension', 'error');
+                return;
+            }
+
+            // Validate domain name
+            const domainRegex = /^[a-z0-9-]+$/;
+            if (!domainRegex.test(domain)) {
+                showMessage('Domain name can only contain letters, numbers, and hyphens', 'error');
+                return;
+            }
+            
+            checkButton.disabled = true;
+            resultsDiv.innerHTML = '';
+            showMessage('Checking domain availability...', 'info');
+            
+            // Create loading cards
+            const cards = {};
+            selectedExtensions.forEach(ext => {
+                const fullDomain = domain + ext;
+                const card = createExtensionCard(fullDomain, 'loading');
+                resultsDiv.appendChild(card);
+                cards[ext] = card;
+            });
+            
+            // Check each domain
+            const promises = selectedExtensions.map(ext => 
+                checkDomain(domain, ext).then(result => {
+                    const newCard = createExtensionCard(
+                        result.domain, 
+                        result.available ? 'available' : 'taken'
+                    );
+                    resultsDiv.replaceChild(newCard, cards[ext]);
+                    return result;
+                })
+            );
+            
+            await Promise.all(promises);
+            
+            checkButton.disabled = false;
+            document.getElementById('message').style.display = 'none';
+        }
+
+        // Event listeners
+        document.getElementById('checkButton').addEventListener('click', checkDomains);
+        
+        document.getElementById('domainInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkDomains();
+            }
+        });
+
+        // Initialize
+        initExtensionTags();
+        
+        // Show welcome message
+        showMessage('Select extensions and enter a domain name to check availability', 'info');
+    </script>
+</body>
+</html>
